@@ -8,6 +8,7 @@ pub enum SyncItem {
     Savedata(u64),
     Extdata(u64),
     Gba(u64),
+    Nds(u64),
 }
 
 impl std::fmt::Display for SyncItem {
@@ -16,6 +17,7 @@ impl std::fmt::Display for SyncItem {
             SyncItem::Savedata(title_id) => write!(f, "{title_id:016X} savedata"),
             SyncItem::Extdata(extdata_id) => write!(f, "{extdata_id:016X} extdata"),
             SyncItem::Gba(title_id) => write!(f, "{title_id:016X} gba"),
+            SyncItem::Nds(title_id) => write!(f, "{title_id:016X} nds"),
         }
     }
 }
@@ -26,6 +28,7 @@ impl From<SyncItem> for PathBuf {
             SyncItem::Savedata(title_id) => PathBuf::from(format!("{title_id:016X}.savedata")),
             SyncItem::Extdata(extdata_id) => PathBuf::from(format!("{extdata_id:016X}.extdata")),
             SyncItem::Gba(title_id) => PathBuf::from(format!("{title_id:016X}.gba")),
+            SyncItem::Nds(title_id) => PathBuf::from(format!("{title_id:016X}.nds")),
         }
     }
 }

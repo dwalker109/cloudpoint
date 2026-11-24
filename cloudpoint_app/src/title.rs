@@ -1,7 +1,7 @@
 use crate::ctr_fs::{CtrArchive, smdh};
 use anyhow::Result;
 use cloudpoint_lib::{
-    ctr::{CtrMeta, CtrSmdh},
+    ctr::{CtrMeta, SmdhLanguage},
     sync::SyncItem,
 };
 use ctru::services::{
@@ -72,11 +72,21 @@ pub static SD_APP_TITLES_HASH: LazyLock<BTreeSet<u64>> =
 static SDMC_CTR_ROOT: LazyLock<Option<PathBuf>> =
     LazyLock::new(|| ffi::fsuser_get_sdmc_ctr_root_path().ok());
 
-pub fn title_smdh(title_id: u64) -> Result<CtrSmdh> {
+pub struct UniversalSmdh {
+    pub title_short: String,
+    pub title_publisher: String,
+}
+
+pub fn universal_smdh(title_id: u64) -> Result<UniversalSmdh> {
     log::debug!("looking up smdh for {title_id} via faked SyncItem");
 
     let fake_sync_item = SyncItem::Savedata(title_id);
-    Ok(smdh(fake_sync_item)?.into())
+    let smdh = smdh(fake_sync_item)?;
+
+    Ok(UniversalSmdh {
+        title_short: smdh.title_short(SmdhLanguage::English),
+        title_publisher: smdh.title_publisher(SmdhLanguage::English),
+    })
 }
 
 pub fn meta(sync_item: SyncItem) -> Result<CtrMeta> {
@@ -84,7 +94,7 @@ pub fn meta(sync_item: SyncItem) -> Result<CtrMeta> {
 
     match sync_item {
         SyncItem::Savedata(title_id) => Ok(CtrMeta::new(ctr_get_title_version(title_id)?)),
-        SyncItem::Extdata(_) | SyncItem::Gba(_) => Ok(CtrMeta::new(0)),
+        _ => Ok(CtrMeta::new(0)),
     }
 }
 

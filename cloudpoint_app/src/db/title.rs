@@ -1,18 +1,17 @@
-use crate::config::AppPath;
-use crate::title::{
-    SD_APP_TITLES_HASH, infer_extdata_sync_item_for_title, lookup_extdata_sync_item_for_title,
-    lookup_savedata_sync_item_for_title,
-};
 use crate::{
     app::{RefreshProgress, UiMsg},
-    title::{SD_APP_TITLES, lookup_gba_sync_item_for_title, title_smdh},
+    config::AppPath,
+    title::{
+        SD_APP_TITLES, SD_APP_TITLES_HASH, UniversalSmdh, infer_extdata_sync_item_for_title,
+        lookup_extdata_sync_item_for_title, lookup_gba_sync_item_for_title,
+        lookup_savedata_sync_item_for_title, universal_smdh,
+    },
 };
 use anyhow::{Result, bail};
-use cloudpoint_lib::db::Persist;
-use cloudpoint_lib::utils::ellipsis;
 use cloudpoint_lib::{
-    ctr::SmdhLanguage,
+    db::Persist,
     sync::{SyncItem, SyncItemStatus, SyncState},
+    utils::ellipsis,
 };
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
@@ -96,13 +95,16 @@ impl TitleDb {
                 title.extdata_sync_item = extdata_sync_item;
             }
             None => {
-                let smdh = title_smdh(title_id)?;
+                let UniversalSmdh {
+                    title_short,
+                    title_publisher,
+                } = universal_smdh(title_id)?;
 
                 let title = TitleDetails {
                     title_id,
                     product_code,
-                    title_short: smdh.title_short(SmdhLanguage::English),
-                    title_publisher: smdh.title_publisher(SmdhLanguage::English),
+                    title_short,
+                    title_publisher,
                     savedata_sync_item,
                     extdata_sync_item,
                 };

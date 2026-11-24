@@ -18,6 +18,7 @@ pub fn smdh(sync_item: SyncItem) -> Result<CtrSmdh, IoError> {
             log::debug!("smdh for gba item satisfied by synthetic savedata item");
             fs_user::driver::FsUserArchive::smdh(SyncItem::Savedata(title_id))
         }
+        _ => todo!(),
     }
 }
 
@@ -35,6 +36,7 @@ impl CtrArchive {
             SyncItem::Gba(_) => Ok(CtrArchive::FsPxi(fs_pxi::driver::FsPxiArchive::open(
                 sync_item,
             )?)),
+            _ => todo!(),
         }
     }
 
