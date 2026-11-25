@@ -22,6 +22,43 @@ pub fn program_id() -> u64 {
     ffi::apt_get_program_id().expect("should retrieve title id of self")
 }
 
+#[derive(PartialEq, Eq)]
+enum TitleFamily {
+    Ctr,
+    Ntr,
+    Twl,
+    Agb,
+    Other,
+}
+
+impl TitleFamily {
+    fn for_title_id(title_id: u64) -> Self {
+        match (title_id >> 32) as u32 {
+            // This *also* includes VC GBA games, which are Ctr apps
+            0x00040000 => Self::Ctr,
+            // All NDS cart images
+            0x00030000 => Self::Ntr,
+            0x00030004 => Self::Twl,
+            // GBA cart images
+            0x00020000 => Self::Agb,
+            // Anything else
+            _ => Self::Other,
+        }
+    }
+
+    fn apply(&self, title_id: u64) -> u64 {
+        let mask = |fam: u32| ((fam as u64) << 32) | (title_id & 0xFFFF_FFFF);
+
+        match self {
+            TitleFamily::Ctr => mask(0x00040000),
+            TitleFamily::Ntr => mask(0x00030000),
+            TitleFamily::Twl => mask(0x00030004),
+            TitleFamily::Agb => mask(0x00020000),
+            _ => unreachable!("invalid TitleFamily variant will never be applied"),
+        }
+    }
+}
+
 pub struct CtrAmTitle {
     pub title_id: u64,
     pub product_code: String,
@@ -58,7 +95,7 @@ pub static SD_APP_TITLES: LazyLock<HashMap<u64, CtrAmTitle>> = LazyLock::new(|| 
 
     let applications = title_list
         .iter()
-        .filter(|t| (t.id() >> 32) as u32 == 0x00040000)
+        .filter(|t| TitleFamily::for_title_id(t.id()) == TitleFamily::Ctr)
         .filter(|t| !title_config.skip.contains(&t.id()))
         .map(|t| (t.id(), CtrAmTitle::from(t)))
         .collect();

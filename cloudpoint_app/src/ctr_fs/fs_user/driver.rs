@@ -36,7 +36,7 @@ impl FsUserArchivePath {
                 [MediaType::Sd as u32, extdata_id as u32, 0],
                 ArchiveID::Extdata,
             ),
-            SyncItem::Gba(_) => unreachable!("gba items not reached via fs_user driver"),
+            _ => unreachable!("only ctr items are reached via fs_user driver"),
         };
 
         Ok(Self {
@@ -68,7 +68,7 @@ impl FsUserArchive {
         match sync_item {
             SyncItem::Savedata(title_id) => Ok(ctr_read_title_smdh(title_id)?.into()),
             SyncItem::Extdata(extdata_id) => Ok(ctr_read_ext_smdh(extdata_id)?.into()),
-            SyncItem::Gba(_) => unreachable!("gba items not reached via fs_user driver"),
+            _ => unreachable!("only ctr items are reached via fs_user driver"),
         }
     }
 

@@ -29,8 +29,8 @@ impl FsPxiArchivePath {
                 MediaType::Sd as u32,
                 1,
             ],
-            SyncItem::Savedata(_) | SyncItem::Extdata(_) => {
-                unreachable!("savedata/extdata items not reached via fs_pxi driver")
+            _ => {
+                unreachable!("only pxi items are reached via fs_pxi driver")
             }
         };
 

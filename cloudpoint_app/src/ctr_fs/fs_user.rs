@@ -91,8 +91,8 @@ impl Leaf for FsUserLeaf {
                             let file = ctx.archive.open_file(&path, FS_OPEN_WRITE)?;
                             file.write(0, &buffer, FS_WRITE_FLUSH)?;
                         }
-                        SyncItem::Gba(_) => {
-                            unreachable!("gba items not reached via fs_user driver")
+                        _ => {
+                            unreachable!("only ctr items are reached via fs_user driver")
                         }
                     }
                 }
