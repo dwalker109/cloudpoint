@@ -1,5 +1,5 @@
 use crate::ctr_fs::{CtrArchive, smdh};
-use anyhow::Result;
+use anyhow::{Result, bail};
 use cloudpoint_lib::{
     ctr::{CtrMeta, SmdhLanguage},
     sync::SyncItem,
@@ -33,10 +33,10 @@ enum TitleFamily {
 
 impl TitleFamily {
     fn for_title_id(title_id: u64) -> Self {
-        match (title_id >> 32) as u32 {
+        match title_id >> 32 {
             // This *also* includes VC GBA games, which are Ctr apps
             0x00040000 => Self::Ctr,
-            // All NDS cart images
+            // All DS cart images
             0x00030000 => Self::Ntr,
             0x00030004 => Self::Twl,
             // GBA cart images
@@ -47,13 +47,13 @@ impl TitleFamily {
     }
 
     fn apply(&self, title_id: u64) -> u64 {
-        let mask = |fam: u32| ((fam as u64) << 32) | (title_id & 0xFFFF_FFFF);
+        let with_fam = |f| f | (title_id & 0x00000000_FFFFFFFF);
 
         match self {
-            TitleFamily::Ctr => mask(0x00040000),
-            TitleFamily::Ntr => mask(0x00030000),
-            TitleFamily::Twl => mask(0x00030004),
-            TitleFamily::Agb => mask(0x00020000),
+            TitleFamily::Ctr => with_fam(0x00040000_00000000),
+            TitleFamily::Ntr => with_fam(0x00030000_00000000),
+            TitleFamily::Twl => with_fam(0x00030004_00000000),
+            TitleFamily::Agb => with_fam(0x00020000_00000000),
             _ => unreachable!("invalid TitleFamily variant will never be applied"),
         }
     }
@@ -115,15 +115,23 @@ pub struct UniversalSmdh {
 }
 
 pub fn universal_smdh(title_id: u64) -> Result<UniversalSmdh> {
-    log::debug!("looking up smdh for {title_id} via faked SyncItem");
+    match TitleFamily::for_title_id(title_id) {
+        TitleFamily::Ctr => {
+            log::debug!("looking up CTR smdh for {title_id} via faked SyncItem");
 
-    let fake_sync_item = SyncItem::Savedata(title_id);
-    let smdh = smdh(fake_sync_item)?;
+            let fake_sync_item = SyncItem::Savedata(title_id);
+            let smdh = smdh(fake_sync_item)?;
 
-    Ok(UniversalSmdh {
-        title_short: smdh.title_short(SmdhLanguage::English),
-        title_publisher: smdh.title_publisher(SmdhLanguage::English),
-    })
+            Ok(UniversalSmdh {
+                title_short: smdh.title_short(SmdhLanguage::English),
+                title_publisher: smdh.title_publisher(SmdhLanguage::English),
+            })
+        }
+        TitleFamily::Ntr => todo!(),
+        TitleFamily::Twl => todo!(),
+        TitleFamily::Agb => todo!(),
+        TitleFamily::Other => bail!("unsupported title family"),
+    }
 }
 
 pub fn meta(sync_item: SyncItem) -> Result<CtrMeta> {
