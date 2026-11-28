@@ -2,7 +2,7 @@ use crate::{
     app::{RefreshProgress, UiMsg},
     config::AppPath,
     title::{
-        SD_APP_TITLES, SD_APP_TITLES_HASH, UniversalSmdh, infer_extdata_sync_item_for_title,
+        SD_CTR_TITLES, SD_CTR_TITLES_SET, UniversalSmdh, infer_extdata_sync_item_for_title,
         lookup_extdata_sync_item_for_title, lookup_gba_sync_item_for_title,
         lookup_savedata_sync_item_for_title, universal_smdh,
     },
@@ -46,9 +46,9 @@ impl TitleDb {
         log::debug!("refreshing title db records");
 
         let mut refresh_progress = RefreshProgress::new(ui_tx.clone());
-        let total = SD_APP_TITLES.len();
+        let total = SD_CTR_TITLES.len();
 
-        for (i, title_id) in SD_APP_TITLES.keys().enumerate() {
+        for (i, title_id) in SD_CTR_TITLES.keys().enumerate() {
             match self.handle_title(*title_id) {
                 Ok(_) => log::info!("processed title {title_id:016X}"),
                 Err(e) => match self.0.remove(&title_id) {
@@ -67,14 +67,14 @@ impl TitleDb {
                 .send();
         }
 
-        self.0.retain(|k, _| SD_APP_TITLES_HASH.contains(k));
-        self.1 = SD_APP_TITLES_HASH.clone();
+        self.0.retain(|k, _| SD_CTR_TITLES_SET.contains(k));
+        self.1 = SD_CTR_TITLES_SET.clone();
     }
 
     fn handle_title(&mut self, title_id: u64) -> Result<()> {
         log::debug!("processing {title_id:016X}");
 
-        let (title_id, product_code) = match SD_APP_TITLES.get(&title_id) {
+        let (title_id, product_code) = match SD_CTR_TITLES.get(&title_id) {
             Some(title) => (title.title_id, title.product_code.clone()),
             None => bail!("cannot find title {title_id:016X}"),
         };
@@ -117,7 +117,7 @@ impl TitleDb {
     }
 
     pub fn is_stale(&self) -> bool {
-        self.1 != *SD_APP_TITLES_HASH
+        self.1 != *SD_CTR_TITLES_SET
     }
 
     pub fn titles(&self) -> impl Iterator<Item = &TitleDetails> {

@@ -73,12 +73,14 @@ impl<'a> From<&ctru::services::am::Title<'a>> for CtrAmTitle {
     }
 }
 
+// pub struct
+
 #[derive(Default, Deserialize)]
 struct TitleConfig {
     skip: Vec<u64>,
 }
 
-pub static SD_APP_TITLES: LazyLock<HashMap<u64, CtrAmTitle>> = LazyLock::new(|| {
+pub static SD_CTR_TITLES: LazyLock<HashMap<u64, CtrAmTitle>> = LazyLock::new(|| {
     log::info!("building cached list of titles on SD");
 
     let am = Am::new().expect("am service should be available");
@@ -103,11 +105,13 @@ pub static SD_APP_TITLES: LazyLock<HashMap<u64, CtrAmTitle>> = LazyLock::new(|| 
     applications
 });
 
-pub static SD_APP_TITLES_HASH: LazyLock<BTreeSet<u64>> =
-    LazyLock::new(|| SD_APP_TITLES.keys().copied().collect());
+pub static SD_CTR_TITLES_SET: LazyLock<BTreeSet<u64>> =
+    LazyLock::new(|| SD_CTR_TITLES.keys().copied().collect());
 
 static SDMC_CTR_ROOT: LazyLock<Option<PathBuf>> =
     LazyLock::new(|| ffi::fsuser_get_sdmc_ctr_root_path().ok());
+
+// static SD_NTR_TWL_AGB_TITLES: LazyLock<HashMap<u64, CtrAmTitle>> = LazyLock::new(|| todo!());
 
 pub struct UniversalSmdh {
     pub title_short: String,
