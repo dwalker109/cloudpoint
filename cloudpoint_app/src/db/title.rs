@@ -23,7 +23,7 @@ use std::{
 
 mod migrate;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Default)]
 pub struct TitleDb(HashMap<u64, TitleDetails>, BTreeSet<u64>);
 
 impl Persist for TitleDb {
@@ -36,7 +36,7 @@ impl TitleDb {
     pub fn new(ui_tx: &Sender<UiMsg>) -> Result<Self> {
         log::debug!("building new title db");
 
-        let mut title_db = Self(HashMap::new(), BTreeSet::new());
+        let mut title_db = Self::default();
         title_db.refresh(ui_tx);
 
         Ok(title_db)
@@ -50,13 +50,13 @@ impl TitleDb {
 
         for (i, title_id) in SD_CTR_TITLES.keys().enumerate() {
             match self.handle_title(*title_id) {
-                Ok(_) => log::info!("processed title {title_id:016X}"),
+                Ok(_) => log::info!("processed {title_id:016X}"),
                 Err(e) => match self.0.remove(&title_id) {
                     Some(_) => {
-                        log::warn!("could not process title {title_id:016X}, was removed: {e}")
+                        log::warn!("could not process {title_id:016X}, was removed: {e}")
                     }
                     None => {
-                        log::warn!("could not process title {title_id:016X}, was not added: {e}")
+                        log::warn!("could not process {title_id:016X}, was not added: {e}")
                     }
                 },
             }
