@@ -7,7 +7,7 @@ use anyhow::Result;
 use cloudpoint_lib::db::Persist;
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
     sync::{LazyLock, mpsc::Sender},
@@ -74,17 +74,37 @@ pub struct TwlTitle {
 const SAV_PATH: &str = "sdmc:/nds/roms/sav";
 const ROM_PATH: &str = "sdmc:/nds/roms";
 
-pub static SD_TWL_FILES: LazyLock<Option<HashMap<u64, TwlTitle>>> = LazyLock::new(|| {
-    log::info!("building cached list of twl files on SD");
+pub static SD_TWL_SAVES: LazyLock<Option<HashMap<String, Vec<PathBuf>>>> = LazyLock::new(|| {
+    log::info!("building cached list of twl saves on SD");
 
-    let mut savs = HashMap::<String, Vec<PathBuf>>::new();
+    let mut saves = HashMap::<_, Vec<_>>::new();
 
-    for sav in dir_ext_search(Path::new(SAV_PATH), &["sav", "pub", "prv"])? {
-        let stem = sav.file_stem()?.to_str()?.to_owned();
-        savs.entry(stem).or_default().push(sav);
+    for p in dir_ext_search(Path::new(SAV_PATH), &["sav", "pub", "prv"])? {
+        let stem = p.file_stem()?.to_str()?.to_owned();
+        saves.entry(stem).or_default().push(p);
     }
 
-    todo!()
+    Some(saves)
+});
+
+pub static SD_TWL_ROMS: LazyLock<Option<HashMap<String, PathBuf>>> = LazyLock::new(|| {
+    log::info!("building cached list of twl roms on SD");
+
+    let Some(saves) = &*SD_TWL_SAVES else {
+        log::info!("no saves found, will not attempt rom listing");
+        return None;
+    };
+
+    let mut roms = HashMap::new();
+
+    for p in dir_ext_search(Path::new(ROM_PATH), &["nds", "dsi"])? {
+        let stem = p.file_stem()?.to_str()?;
+        if saves.contains_key(stem) {
+            roms.insert(stem.to_owned(), p);
+        }
+    }
+
+    Some(roms)
 });
 
 fn dir_ext_search(dir: &Path, exts: &[&str]) -> Option<impl Iterator<Item = PathBuf>> {
