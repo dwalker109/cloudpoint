@@ -1,20 +1,21 @@
 use crate::{
     app::{RefreshProgress, UiMsg},
     config::AppPath,
-    db::TitleDetails,
+    title::TitleFamily,
 };
 use anyhow::Result;
 use cloudpoint_lib::db::Persist;
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::{BTreeSet, HashMap, HashSet},
-    fs,
+    collections::{BTreeSet, HashMap},
+    fs::{self, File},
+    io::{BufReader, Read},
     path::{Path, PathBuf},
     sync::{LazyLock, mpsc::Sender},
 };
 
 #[derive(Serialize, Deserialize, Default)]
-pub struct TwlDb(HashMap<String, TwlTitle>, BTreeSet<u64>);
+pub struct TwlDb(HashMap<String, TwlTitle>, BTreeSet<String>);
 
 mod migrate;
 
@@ -43,7 +44,7 @@ impl TwlDb {
         };
 
         let mut refresh_progress = RefreshProgress::new(ui_tx.clone());
-        let total = SD_TWL.and_then(|r| Some(r.len())).unwrap_or_default();
+        let total = twl.len();
 
         for (i, (stem, (bin, saves))) in twl.iter().enumerate() {
             match self.handle_twl(stem, bin, saves) {
@@ -65,48 +66,32 @@ impl TwlDb {
         }
 
         self.0.retain(|k, _| twl.contains_key(k));
-        // self.1 = SD_TWL_FILES_SET.clone();
+        self.1 = SD_TWL_SET.clone();
     }
 
     fn handle_twl(&mut self, stem: &str, bin: &PathBuf, saves: &[PathBuf]) -> Result<()> {
         log::debug!("processing {stem}");
 
-        let (title_id, product_code) = match SD_CTR_TITLES.get(&title_id) {
-            Some(title) => (title.title_id, title.product_code.clone()),
-            None => bail!("cannot find title {title_id:016X}"),
-        };
+        let mut bin_reader = BufReader::new(File::open(bin)?);
+        let mut title_short: [u8; 12] = [0; 12];
+        let mut product_code: [u8; 4] = [0; 4];
+        bin_reader.read_exact(&mut title_short)?;
+        bin_reader.read_exact(&mut product_code)?;
 
-        let savedata_sync_item = lookup_savedata_sync_item_for_title(title_id)
-            .or_else(|| lookup_gba_sync_item_for_title(title_id));
-
-        let extdata_sync_item = lookup_extdata_sync_item_for_title(title_id)
-            .or_else(|| infer_extdata_sync_item_for_title(title_id));
-
-        if let (None, None) = (savedata_sync_item, extdata_sync_item) {
-            bail!("no savedata/gba savedata/extdata for title {title_id:016X}")
-        };
-
-        match self.0.get_mut(&title_id) {
+        match self.0.get_mut(stem) {
             Some(title) => {
-                title.savedata_sync_item = savedata_sync_item;
-                title.extdata_sync_item = extdata_sync_item;
+                title.saves = saves.to_vec();
             }
             None => {
-                let UniversalSmdh {
-                    title_short,
-                    title_publisher,
-                } = universal_smdh(title_id)?;
-
-                let title = TitleDetails {
-                    title_id,
-                    product_code,
-                    title_short,
-                    title_publisher,
-                    savedata_sync_item,
-                    extdata_sync_item,
+                let title = TwlTitle {
+                    title_id: TitleFamily::Ntr.apply(u64::from_ascii_bytes(product_code)?),
+                    product_code: String::from_utf8(product_code.to_vec())?,
+                    title_short: String::from_utf8(title_short.to_vec())?,
+                    bin: bin.to_owned(),
+                    saves: saves.to_vec(),
                 };
 
-                self.0.insert(title_id, title);
+                self.0.insert(stem.to_owned(), title);
             }
         }
 
@@ -123,8 +108,8 @@ pub struct TwlTitle {
     pub saves: Vec<PathBuf>,
 }
 
-const SAV_PATH: &str = "sdmc:/nds/roms/sav";
-const BIN_PATH: &str = "sdmc:/nds/roms";
+const SAV_PATH: &str = "sdmc:/roms/nds/saves";
+const BIN_PATH: &str = "sdmc:/roms/nds";
 
 pub static SD_TWL: LazyLock<Option<HashMap<String, (PathBuf, Vec<PathBuf>)>>> =
     LazyLock::new(|| {
@@ -137,11 +122,6 @@ pub static SD_TWL: LazyLock<Option<HashMap<String, (PathBuf, Vec<PathBuf>)>>> =
             saves.entry(stem).or_default().push(p);
         }
 
-        if saves.is_empty() {
-            log::info!("no saves found, will not attempt bin listing");
-            return None;
-        }
-
         let mut twl = HashMap::new();
 
         for p in dir_ext_search(Path::new(BIN_PATH), &["nds", "dsi"])? {
@@ -152,8 +132,17 @@ pub static SD_TWL: LazyLock<Option<HashMap<String, (PathBuf, Vec<PathBuf>)>>> =
             }
         }
 
+        log::info!("found {} twl titles in scope", twl.len());
+
         Some(twl)
     });
+
+static SD_TWL_SET: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
+    SD_TWL
+        .as_ref()
+        .map(|twl| twl.keys().cloned().collect())
+        .unwrap_or_default()
+});
 
 fn dir_ext_search(dir: &Path, exts: &[&str]) -> Option<impl Iterator<Item = PathBuf>> {
     Some(

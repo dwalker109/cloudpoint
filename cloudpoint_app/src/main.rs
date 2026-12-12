@@ -1,5 +1,6 @@
 #![feature(oneshot_channel)]
 #![feature(io_const_error)]
+#![feature(int_from_ascii)]
 
 mod app;
 mod app_logger;

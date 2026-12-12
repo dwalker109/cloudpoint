@@ -1,4 +1,7 @@
-use crate::app::{OpenModalMsg, UiMsg};
+use crate::{
+    app::{OpenModalMsg, UiMsg},
+    db::twl::TwlDb,
+};
 use anyhow::Result;
 use cloudpoint_lib::db::Persist;
 pub use install_history::{InstallHistoryDb, InstallStatus};
@@ -80,6 +83,8 @@ pub fn load(
             (title_db, state_db)
         }
     };
+
+    TwlDb::new(ui_tx)?.commit()?;
 
     let install_history_db = match InstallHistoryDb::open() {
         Ok(install_history_db) => install_history_db,
