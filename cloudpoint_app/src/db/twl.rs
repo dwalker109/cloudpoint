@@ -72,7 +72,7 @@ impl TwlDb {
     fn handle_twl(&mut self, stem: &str, bin: &PathBuf, saves: &[PathBuf]) -> Result<()> {
         log::debug!("processing {stem}");
 
-        let mut bin_reader = BufReader::new(File::open(bin)?);
+        let mut bin_reader = BufReader::with_capacity(16, File::open(bin)?);
         let mut title_short: [u8; 12] = [0; 12];
         let mut product_code: [u8; 4] = [0; 4];
         bin_reader.read_exact(&mut title_short)?;
@@ -84,7 +84,7 @@ impl TwlDb {
             }
             None => {
                 let title = TwlTitle {
-                    title_id: TitleFamily::Ntr.apply(u64::from_ascii_bytes(product_code)?),
+                    title_id: TitleFamily::Ntr.apply(u32::from_be_bytes(product_code) as u64),
                     product_code: String::from_utf8(product_code.to_vec())?,
                     title_short: String::from_utf8(title_short.to_vec())?,
                     bin: bin.to_owned(),
