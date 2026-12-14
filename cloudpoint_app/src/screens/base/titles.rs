@@ -121,11 +121,8 @@ impl Screen for TitlesScreen {
             132.0,
             BOT_W,
             0.55,
-            BLACK,
-            &format!(
-                "Save auto sync: {}",
-                title.savedata_status(&self.sync_states)
-            ),
+            DARK_GREY,
+            "Sync items for this title",
         );
         ctx.text_centered(
             0.0,
@@ -133,10 +130,7 @@ impl Screen for TitlesScreen {
             BOT_W,
             0.55,
             BLACK,
-            &format!(
-                "Extdata auto sync: {}",
-                title.extdata_status(&self.sync_states)
-            ),
+            &title.sync_items_summary(&self.sync_states),
         );
 
         ctx.text(

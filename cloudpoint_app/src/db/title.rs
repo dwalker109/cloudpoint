@@ -91,13 +91,15 @@ impl TitleDb {
             bail!("no savedata/gba savedata/extdata for title {title_id:016X}")
         };
 
+        let sync_items = [savedata_sync_item, extdata_sync_item]
+            .into_iter()
+            .flatten()
+            .collect();
+
         match self.0.get_mut(&title_id) {
-            Some(title) => {
-                title.savedata_sync_item = savedata_sync_item;
-                title.extdata_sync_item = extdata_sync_item;
-            }
+            Some(title) => title.sync_items = sync_items,
             None => {
-                log::debug!("looking up CTR smdh for {title_id} via faked SyncItem");
+                log::debug!("looking up CTR smdh for {title_id:016X} via faked SyncItem");
 
                 let fake_sync_item = SyncItem::Savedata(title_id);
                 let smdh = smdh(fake_sync_item)?;
@@ -107,8 +109,7 @@ impl TitleDb {
                     product_code,
                     title_short: smdh.title_short(SmdhLanguage::English),
                     title_publisher: smdh.title_publisher(SmdhLanguage::English),
-                    savedata_sync_item,
-                    extdata_sync_item,
+                    sync_items,
                 };
 
                 self.0.insert(title_id, title);
@@ -160,30 +161,37 @@ pub struct TitleDetails {
     pub product_code: String,
     pub title_short: String,
     pub title_publisher: String,
-    pub savedata_sync_item: Option<SyncItem>,
-    pub extdata_sync_item: Option<SyncItem>,
+    pub sync_items: Vec<SyncItem>,
 }
 
 impl TitleDetails {
-    pub fn savedata_status(&self, states: &HashMap<SyncItem, SyncState>) -> SyncItemStatus {
-        Self::sync_item_status(&self.savedata_sync_item, states)
-    }
+    pub fn sync_items_summary(&self, states: &HashMap<SyncItem, SyncState>) -> String {
+        let (enabled, disabled): (Vec<&SyncItem>, Vec<&SyncItem>) =
+            self.sync_items.iter().partition(|sync_item| {
+                match Self::sync_item_status(sync_item, states) {
+                    SyncItemStatus::Enabled => true,
+                    _ => false,
+                }
+            });
 
-    pub fn extdata_status(&self, states: &HashMap<SyncItem, SyncState>) -> SyncItemStatus {
-        Self::sync_item_status(&self.extdata_sync_item, states)
+        itertools::chain(
+            enabled.iter().map(|s| s.kind_label().to_string()),
+            disabled
+                .iter()
+                .map(|s| format!("{} (auto off)", s.kind_label())),
+        )
+        .sorted()
+        .join(", ")
     }
 
     fn sync_item_status(
-        sync_item: &Option<SyncItem>,
+        sync_item: &SyncItem,
         states: &HashMap<SyncItem, SyncState>,
     ) -> SyncItemStatus {
-        match sync_item {
-            Some(s) => match states.get(s) {
-                Some(s) => match s.auto_enabled {
-                    true => SyncItemStatus::Enabled,
-                    false => SyncItemStatus::Disabled,
-                },
-                None => SyncItemStatus::Unavailable,
+        match states.get(sync_item) {
+            Some(s) => match s.auto_enabled {
+                true => SyncItemStatus::Enabled,
+                false => SyncItemStatus::Disabled,
             },
             None => SyncItemStatus::Unavailable,
         }

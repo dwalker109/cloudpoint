@@ -58,10 +58,7 @@ impl StateDb {
             title_id = title.title_id
         );
 
-        for sync_item in [title.savedata_sync_item, title.extdata_sync_item]
-            .iter()
-            .flatten()
-        {
+        for sync_item in &title.sync_items {
             match self.0.get_mut(sync_item) {
                 Some(sync_state) => {
                     log::info!(

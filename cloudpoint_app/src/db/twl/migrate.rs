@@ -1,7 +1,7 @@
-use super::TwlDb as TwlDbV0;
+use super::TwlDb;
 use cloudpoint_lib::db::{Migrate, MigrateRoot};
 
-impl Migrate for TwlDbV0 {
+impl Migrate for TwlDb {
     const VERSION_ID: u16 = 0;
 
     type Previous = MigrateRoot;

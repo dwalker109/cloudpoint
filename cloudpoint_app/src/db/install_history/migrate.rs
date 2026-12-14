@@ -1,4 +1,4 @@
-use super::InstallHistoryDb as InstallHistoryDbV2;
+use super::InstallHistoryDb;
 use cloudpoint_lib::{
     db::{Migrate, MigrateRoot},
     sync::SyncItem,
@@ -6,7 +6,7 @@ use cloudpoint_lib::{
 use serde::Deserialize;
 use std::{collections::HashMap, path::PathBuf};
 
-impl Migrate for InstallHistoryDbV2 {
+impl Migrate for InstallHistoryDb {
     const VERSION_ID: u16 = 2;
 
     type Previous = InstallHistoryDbV1;

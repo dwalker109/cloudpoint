@@ -1,6 +1,6 @@
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
-use std::{collections::HashSet, fmt::Display, path::PathBuf};
+use std::{collections::HashSet, path::PathBuf};
 use uuid::Uuid;
 
 #[derive(Copy, Clone, Debug, Hash, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
@@ -9,6 +9,15 @@ pub enum SyncItem {
     Extdata(u64),
     Gba(u64),
     Nds(u64),
+}
+
+impl SyncItem {
+    pub fn kind_label(&self) -> &'static str {
+        match self {
+            SyncItem::Extdata(_) => "Extdata",
+            _ => "Save",
+        }
+    }
 }
 
 impl std::fmt::Display for SyncItem {
@@ -33,21 +42,11 @@ impl From<SyncItem> for PathBuf {
     }
 }
 
-#[derive(Eq, PartialEq)]
+#[derive(Eq, PartialEq, Hash)]
 pub enum SyncItemStatus {
     Unavailable,
     Enabled,
     Disabled,
-}
-
-impl Display for SyncItemStatus {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            SyncItemStatus::Unavailable => write!(f, "Not available"),
-            SyncItemStatus::Enabled => write!(f, "Yes"),
-            SyncItemStatus::Disabled => write!(f, "No"),
-        }
-    }
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

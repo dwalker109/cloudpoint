@@ -1,4 +1,4 @@
-use crate::db::StateDb as StateDbV2;
+use crate::db::StateDb;
 use chrono::{DateTime, Utc};
 use cloudpoint_lib::{
     db::{Migrate, MigrateRoot},
@@ -11,7 +11,7 @@ use std::{
 };
 use uuid::Uuid;
 
-impl Migrate for StateDbV2 {
+impl Migrate for StateDb {
     const VERSION_ID: u16 = 2;
 
     type Previous = StateDbV1;

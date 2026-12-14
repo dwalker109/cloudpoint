@@ -1,9 +1,6 @@
-use crate::ctr_fs::{CtrArchive, smdh};
-use anyhow::{Result, bail};
-use cloudpoint_lib::{
-    ctr::{CtrMeta, SmdhLanguage},
-    sync::SyncItem,
-};
+use crate::ctr_fs::CtrArchive;
+use anyhow::Result;
+use cloudpoint_lib::{ctr::CtrMeta, sync::SyncItem};
 use ctru::services::{
     am::{Am, Title},
     fs::MediaType,
