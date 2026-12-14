@@ -1,14 +1,16 @@
 use crate::{
     app::{RefreshProgress, UiMsg},
     config::AppPath,
+    ctr_fs::smdh,
     title::{
-        SD_CTR_TITLES, SD_CTR_TITLES_SET, UniversalSmdh, infer_extdata_sync_item_for_title,
+        SD_CTR_TITLES, SD_CTR_TITLES_SET, infer_extdata_sync_item_for_title,
         lookup_extdata_sync_item_for_title, lookup_gba_sync_item_for_title,
-        lookup_savedata_sync_item_for_title, universal_smdh,
+        lookup_savedata_sync_item_for_title,
     },
 };
 use anyhow::{Result, bail};
 use cloudpoint_lib::{
+    ctr::SmdhLanguage,
     db::Persist,
     sync::{SyncItem, SyncItemStatus, SyncState},
     utils::ellipsis,
@@ -95,16 +97,16 @@ impl TitleDb {
                 title.extdata_sync_item = extdata_sync_item;
             }
             None => {
-                let UniversalSmdh {
-                    title_short,
-                    title_publisher,
-                } = universal_smdh(title_id)?;
+                log::debug!("looking up CTR smdh for {title_id} via faked SyncItem");
+
+                let fake_sync_item = SyncItem::Savedata(title_id);
+                let smdh = smdh(fake_sync_item)?;
 
                 let title = TitleDetails {
                     title_id,
                     product_code,
-                    title_short,
-                    title_publisher,
+                    title_short: smdh.title_short(SmdhLanguage::English),
+                    title_publisher: smdh.title_publisher(SmdhLanguage::English),
                     savedata_sync_item,
                     extdata_sync_item,
                 };

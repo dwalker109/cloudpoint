@@ -111,33 +111,6 @@ pub static SD_CTR_TITLES_SET: LazyLock<BTreeSet<u64>> =
 static SDMC_CTR_ROOT: LazyLock<Option<PathBuf>> =
     LazyLock::new(|| ffi::fsuser_get_sdmc_ctr_root_path().ok());
 
-// static SD_NTR_TWL_AGB_TITLES: LazyLock<HashMap<u64, CtrAmTitle>> = LazyLock::new(|| todo!());
-
-pub struct UniversalSmdh {
-    pub title_short: String,
-    pub title_publisher: String,
-}
-
-pub fn universal_smdh(title_id: u64) -> Result<UniversalSmdh> {
-    match TitleFamily::for_title_id(title_id) {
-        TitleFamily::Ctr => {
-            log::debug!("looking up CTR smdh for {title_id} via faked SyncItem");
-
-            let fake_sync_item = SyncItem::Savedata(title_id);
-            let smdh = smdh(fake_sync_item)?;
-
-            Ok(UniversalSmdh {
-                title_short: smdh.title_short(SmdhLanguage::English),
-                title_publisher: smdh.title_publisher(SmdhLanguage::English),
-            })
-        }
-        TitleFamily::Ntr => todo!(),
-        TitleFamily::Twl => todo!(),
-        TitleFamily::Agb => todo!(),
-        TitleFamily::Other => bail!("unsupported title family"),
-    }
-}
-
 pub fn meta(sync_item: SyncItem) -> Result<CtrMeta> {
     log::debug!("looking up ctr meta for {sync_item}");
 
