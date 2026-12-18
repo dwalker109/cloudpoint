@@ -37,6 +37,13 @@ pub fn ellipsis(s: &str, width: usize) -> String {
     }
 }
 
+pub fn basic_singularise(plural_form: &str, n: usize) -> &str {
+    match n {
+        1 => plural_form.trim_suffix('s'),
+        _ => plural_form,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -60,5 +67,12 @@ mod tests {
         let line = "Foo Bar Baz";
         let result = super::ellipsis(line, 5);
         assert_eq!(result, "Foo B...");
+    }
+
+    #[test]
+    fn basic_singularise() {
+        assert_eq!(super::basic_singularise("items", 1), "item");
+        assert_eq!(super::basic_singularise("items", 0), "items");
+        assert_eq!(super::basic_singularise("items", 2), "items");
     }
 }

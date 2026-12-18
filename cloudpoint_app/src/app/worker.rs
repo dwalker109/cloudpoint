@@ -5,7 +5,7 @@ use crate::{
     net::{self, self_update, sync},
 };
 use anyhow::{Result, bail};
-use cloudpoint_lib::db::Persist;
+use cloudpoint_lib::{db::Persist, utils::basic_singularise};
 use itertools::Itertools;
 use std::{
     sync::mpsc::{self, Receiver, Sender},
@@ -89,12 +89,13 @@ pub fn worker_thread(
                     &mut install_history_db,
                 ) {
                     Ok(_) => {
+                        let n = Instant::now().duration_since(started_at).as_secs();
                         ui_tx
                             .send(UiMsg::SyncDone {
                                 result: "Sync completed".into(),
                                 message: format!(
-                                    "in {} seconds",
-                                    Instant::now().duration_since(started_at).as_secs()
+                                    "in {n} {}",
+                                    basic_singularise("seconds", n as usize)
                                 ),
                             })
                             .ok();
@@ -137,10 +138,7 @@ pub fn worker_thread(
                                 result: "Sync completed".into(),
                                 message: format!(
                                     "for {qty} sync {}",
-                                    match qty {
-                                        1 => "item",
-                                        _ => "items",
-                                    }
+                                    basic_singularise("items", qty)
                                 ),
                             })
                             .ok();

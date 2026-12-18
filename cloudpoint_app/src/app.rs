@@ -1,9 +1,9 @@
 use crate::{
     gfx::Render,
     screens::{
-        BaseScreen, ConflictModalScreen, ConnectScreen, ErrorModalScreen, LinkClientModalScreen,
-        LinkHostModalScreen, LinkScreen, ModalScreen, RefreshModalScreen, ScreenCommand, ScreenId,
-        ShutdownModalScreen, SyncScreen, TitlesScreen, UpdateModalScreen,
+        BaseScreen, ConflictModalScreen, ConnectScreen, ErrorModalScreen, HomeScreen,
+        LinkClientModalScreen, LinkHostModalScreen, LinkScreen, ModalScreen, RefreshModalScreen,
+        ScreenCommand, ScreenId, ShutdownModalScreen, TitlesScreen, UpdateModalScreen,
     },
     setup,
 };
@@ -51,8 +51,8 @@ impl App {
                     Box::new(ConnectScreen::new()) as Box<dyn BaseScreen>,
                 ),
                 (
-                    ScreenId::Sync,
-                    Box::new(SyncScreen::new(task_tx.clone())) as Box<dyn BaseScreen>,
+                    ScreenId::Home,
+                    Box::new(HomeScreen::new(task_tx.clone())) as Box<dyn BaseScreen>,
                 ),
                 (
                     ScreenId::Titles,

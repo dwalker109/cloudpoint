@@ -178,7 +178,7 @@ impl TitleDetails {
             enabled.iter().map(|s| s.kind_label().to_string()),
             disabled
                 .iter()
-                .map(|s| format!("{} (auto off)", s.kind_label())),
+                .map(|s| format!("{} (no auto sync)", s.kind_label())),
         )
         .sorted()
         .join(", ")

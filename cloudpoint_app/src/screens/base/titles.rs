@@ -199,7 +199,7 @@ impl Screen for TitlesScreen {
                 self.task_tx.send(TaskMsg::Toggle(title.title_id)).ok();
             }
         } else if keys_down.contains(KeyPad::R) {
-            return ScreenCommand::SwitchTo(ScreenId::Sync);
+            return ScreenCommand::SwitchTo(ScreenId::Home);
         }
 
         self.clamp_viewport();

@@ -71,7 +71,7 @@ impl Screen for ConnectScreen {
         match msg {
             UiMsg::ConnectDelayed => self.status = Status::Delayed,
             UiMsg::ConnectDone => {
-                return ScreenCommand::SwitchTo(ScreenId::Sync);
+                return ScreenCommand::SwitchTo(ScreenId::Home);
             }
             UiMsg::ConnectFailed { reason } => {
                 self.status = Status::Failed(reason.clone());

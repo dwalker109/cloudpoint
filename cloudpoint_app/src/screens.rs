@@ -2,8 +2,8 @@ use crate::{app::UiMsg, gfx::*};
 use ctru::prelude::KeyPad;
 
 pub use base::connect::ConnectScreen;
+pub use base::home::HomeScreen;
 pub use base::link::LinkScreen;
-pub use base::sync::SyncScreen;
 pub use base::titles::TitlesScreen;
 
 pub use modal::conflict::ConflictModalScreen;
@@ -19,8 +19,8 @@ mod base {
     use super::*;
 
     pub(super) mod connect;
+    pub(super) mod home;
     pub(super) mod link;
-    pub(super) mod sync;
     pub(super) mod titles;
 }
 
@@ -43,7 +43,7 @@ mod shared;
 #[derive(Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ScreenId {
     Connect,
-    Sync,
+    Home,
     Titles,
     Link,
 }

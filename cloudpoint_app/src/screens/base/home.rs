@@ -3,16 +3,16 @@ use crate::{
     app::TaskMsg,
     config::{APP_VER, USER_KEY},
 };
-use cloudpoint_lib::preflight::Connect;
+use cloudpoint_lib::{preflight::Connect, utils::basic_singularise};
 use std::sync::mpsc::Sender;
 
-pub struct SyncScreen {
+pub struct HomeScreen {
     task_tx: Sender<TaskMsg>,
     status_text: String,
     connect: Connect,
 }
 
-impl SyncScreen {
+impl HomeScreen {
     pub fn new(task_tx: Sender<TaskMsg>) -> Self {
         Self {
             task_tx,
@@ -22,13 +22,13 @@ impl SyncScreen {
     }
 }
 
-impl BaseScreen for SyncScreen {
+impl BaseScreen for HomeScreen {
     fn id(&self) -> ScreenId {
-        ScreenId::Sync
+        ScreenId::Home
     }
 }
 
-impl Screen for SyncScreen {
+impl Screen for HomeScreen {
     fn draw_upper(&self, ctx: &DrawContext) {
         super::shared::header(ctx, self.id());
 
@@ -64,7 +64,7 @@ impl Screen for SyncScreen {
 
     fn draw_lower(&self, ctx: &DrawContext) {
         ctx.rect(0.0, 0.0, BOT_W, BOT_H, ACCENT);
-        ctx.text_centered(0.0, 90.0, BOT_W, 0.9, WHITE, "\u{E000} Auto Sync");
+        ctx.text_centered(0.0, 90.0, BOT_W, 0.9, WHITE, "\u{E000} Auto sync");
         ctx.text_centered(0.0, 130.0, BOT_W, 0.9, WHITE, "\u{E002} Refresh");
     }
 
@@ -76,8 +76,11 @@ impl Screen for SyncScreen {
                 connect,
                 ..
             } => {
-                self.status_text =
-                    format!("{qty_auto} items enabled across {} titles", titles.len());
+                self.status_text = format!(
+                    "{qty_auto} {i} enabled across {n} titles",
+                    i = basic_singularise("items", *qty_auto),
+                    n = titles.len()
+                );
                 self.connect = connect.clone();
             }
             _ => {}

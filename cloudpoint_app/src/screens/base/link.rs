@@ -81,7 +81,7 @@ impl Screen for LinkScreen {
 
     fn handle_input(&mut self, keys_down: &KeyPad, _keys_held: &KeyPad) -> ScreenCommand {
         if keys_down.contains(KeyPad::L) {
-            return ScreenCommand::SwitchTo(ScreenId::Sync);
+            return ScreenCommand::SwitchTo(ScreenId::Home);
         } else if keys_down.contains(KeyPad::X) {
             self.task_tx.send(TaskMsg::LinkHost).ok();
         } else if keys_down.contains(KeyPad::Y) {
