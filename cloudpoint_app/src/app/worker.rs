@@ -20,7 +20,9 @@ pub fn worker_thread(
     ui_tx: Sender<UiMsg>,
     modal_tx: Sender<OpenModalMsg>,
 ) -> Result<()> {
-    let (mut title_db, mut state_db, mut install_history_db) = db::load(&ui_tx, &modal_tx)?;
+    let (mut title_db, mut twl_db, mut state_db, mut install_history_db) =
+        db::load(&ui_tx, &modal_tx)?;
+
     let connect = net::connect::run(&shutdown_rx, &ui_tx)?;
 
     if *RUNNING_AS_3DSX {
@@ -49,7 +51,8 @@ pub fn worker_thread(
             Ok(TaskMsg::Refresh) => {
                 modal_tx.send(OpenModalMsg::Refresh).ok();
                 title_db.refresh(&ui_tx);
-                state_db.refresh(true, &title_db, &ui_tx);
+                twl_db.refresh(&ui_tx);
+                state_db.refresh(true, &title_db, &twl_db, &ui_tx);
                 ui_tx.send(UiMsg::RefreshDone).ok();
                 ui_tx
                     .send(UiMsg::Ready {

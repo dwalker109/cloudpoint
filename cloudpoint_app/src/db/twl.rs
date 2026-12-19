@@ -97,6 +97,10 @@ impl TwlDb {
 
         Ok(())
     }
+
+    pub fn is_stale(&self) -> bool {
+        self.1 != *SD_TWL_SET
+    }
 }
 
 #[derive(Serialize, Deserialize)]
