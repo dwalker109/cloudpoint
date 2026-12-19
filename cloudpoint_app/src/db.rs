@@ -18,84 +18,90 @@ pub fn load(
     ui_tx: &Sender<UiMsg>,
     modal_tx: &Sender<OpenModalMsg>,
 ) -> Result<(TitleDb, TwlDb, StateDb, InstallHistoryDb)> {
-    let mut require_state_db_refresh = false;
+    #[derive(PartialEq)]
+    enum LoadResult {
+        Ok,
+        Refreshed,
+        New,
+    }
 
-    let title_db = match TitleDb::open() {
+    let (title_db, title_db_load) = match TitleDb::open() {
         Ok(mut db) => {
             if db.is_stale() {
                 modal_tx.send(OpenModalMsg::Refresh).ok();
 
                 db.refresh(ui_tx);
                 db.commit()?;
-                require_state_db_refresh = true;
 
                 ui_tx.send(UiMsg::RefreshDone).ok();
-            }
 
-            db
+                (db, LoadResult::Refreshed)
+            } else {
+                (db, LoadResult::Ok)
+            }
         }
         Err(e) => {
             log::info!("could not load title db: {e}");
 
             let mut db = TitleDb::new(ui_tx)?;
             db.commit()?;
-            require_state_db_refresh = true;
 
-            db
+            (db, LoadResult::New)
         }
     };
 
-    let twl_db = match TwlDb::open() {
+    let (twl_db, twl_db_load) = match TwlDb::open() {
         Ok(mut db) => {
             if db.is_stale() {
                 modal_tx.send(OpenModalMsg::Refresh).ok();
 
                 db.refresh(ui_tx);
                 db.commit()?;
-                require_state_db_refresh = true;
 
                 ui_tx.send(UiMsg::RefreshDone).ok();
-            }
 
-            db
+                (db, LoadResult::Refreshed)
+            } else {
+                (db, LoadResult::Ok)
+            }
         }
         Err(e) => {
             log::info!("could not load twl db: {e}");
 
             let mut db = TwlDb::new(ui_tx)?;
             db.commit()?;
-            require_state_db_refresh = true;
 
-            db
+            (db, LoadResult::New)
         }
     };
 
-    let mut state_db = match StateDb::open() {
-        Ok(db) => db,
+    let (mut state_db, state_db_load) = match StateDb::open() {
+        Ok(db) => (db, LoadResult::Ok),
         Err(e) => {
             log::info!("could not load state db: {e}");
 
             let mut db = StateDb::new(&title_db, &twl_db, ui_tx)?;
             db.commit()?;
-            require_state_db_refresh = false;
 
-            db
+            (db, LoadResult::New)
         }
     };
 
-    let install_history_db = match InstallHistoryDb::open() {
-        Ok(db) => db,
+    let (install_history_db, _install_history_db_load) = match InstallHistoryDb::open() {
+        Ok(db) => (db, LoadResult::Ok),
         Err(e) => {
             log::info!("could not load install history db: {e}");
 
             let mut db = InstallHistoryDb::new()?;
             db.commit()?;
 
-            db
+            (db, LoadResult::New)
         }
     };
 
-    if require_state_db_refresh {
+    if state_db_load != LoadResult::New
+        && (title_db_load != LoadResult::Ok || twl_db_load != LoadResult::Ok)
+    {
         modal_tx.send(OpenModalMsg::Refresh).ok();
 
         state_db.refresh(true, &title_db, &twl_db, ui_tx);
