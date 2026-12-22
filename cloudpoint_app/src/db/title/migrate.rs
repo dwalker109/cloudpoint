@@ -16,7 +16,7 @@ impl Migrate for TitleDb {
     type Previous = TitleDbV1;
 
     fn migrate(prev: Self::Previous) -> anyhow::Result<Self> {
-        let TitleDbV1(items, installed) = prev;
+        let TitleDbV1(items, _installed) = prev;
 
         let updated_items = items
             .into_iter()
@@ -46,7 +46,7 @@ impl Migrate for TitleDb {
             })
             .collect();
 
-        Ok(Self(updated_items, installed))
+        Ok(Self(updated_items))
     }
 }
 

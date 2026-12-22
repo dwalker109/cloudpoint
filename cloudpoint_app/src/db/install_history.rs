@@ -1,13 +1,26 @@
-use crate::{config::AppPath, title::get_installed_at_for_title};
+use crate::{
+    config::AppPath,
+    title::{
+        ctr::{SD_CTR_TITLES_SET, get_installed_at_for_title},
+        twl::SD_TWL_SET,
+    },
+};
 use anyhow::Result;
 use cloudpoint_lib::{db::Persist, sync::SyncItem};
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, path::PathBuf};
+use std::{
+    collections::{BTreeSet, HashMap},
+    path::PathBuf,
+};
 
 mod migrate;
 
-#[derive(Serialize, Deserialize)]
-pub struct InstallHistoryDb(HashMap<(u64, SyncItem), Option<u64>>);
+#[derive(Serialize, Deserialize, Default)]
+pub struct InstallHistoryDb {
+    ctr_title_tmd_mtimes: HashMap<(u64, SyncItem), Option<u64>>,
+    ctr_title_map: BTreeSet<u64>,
+    twl_bin_map: BTreeSet<String>,
+}
 
 impl Persist for InstallHistoryDb {
     fn path() -> PathBuf {
@@ -19,14 +32,12 @@ impl InstallHistoryDb {
     pub fn new() -> Result<Self> {
         log::debug!("building install history db");
 
-        let install_db = Self(HashMap::new());
-
-        Ok(install_db)
+        Ok(Self::default())
     }
 
-    pub fn check(&self, title_id: u64, sync_item: SyncItem) -> InstallStatus {
+    pub fn check_tmd(&self, title_id: u64, sync_item: SyncItem) -> InstallStatus {
         let latest_mtime = &get_installed_at_for_title(title_id);
-        let cached_mtime = self.0.get(&(title_id, sync_item));
+        let cached_mtime = self.ctr_title_tmd_mtimes.get(&(title_id, sync_item));
 
         log::debug!("latest_mtime is {:?}", latest_mtime);
         log::debug!("cached_mtime is {:?}", cached_mtime);
@@ -37,9 +48,28 @@ impl InstallHistoryDb {
         }
     }
 
-    pub fn touch(&mut self, title_id: u64, sync_item: SyncItem) {
-        self.0
+    pub fn touch_tmd(&mut self, title_id: u64, sync_item: SyncItem) {
+        self.ctr_title_tmd_mtimes
             .insert((title_id, sync_item), get_installed_at_for_title(title_id));
+    }
+
+    pub fn ctr_stale(&self) -> bool {
+        !self
+            .ctr_title_map
+            .iter()
+            .eq(SD_CTR_TITLES_SET.iter().copied())
+    }
+
+    pub fn touch_ctr(&mut self) {
+        self.ctr_title_map = SD_CTR_TITLES_SET.iter().copied().copied().collect();
+    }
+
+    pub fn twl_stale(&self) -> bool {
+        !self.twl_bin_map.iter().eq(SD_TWL_SET.iter().copied())
+    }
+
+    pub fn touch_twl(&mut self) {
+        self.twl_bin_map = SD_TWL_SET.iter().copied().cloned().collect();
     }
 }
 

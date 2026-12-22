@@ -1,7 +1,7 @@
 use crate::{
     app::{RefreshProgress, UiMsg},
     config::{AppPath, USER_KEY},
-    db::{TitleDb, TitleDetails, TwlDb},
+    db::{TitleDb, TitleDetails},
 };
 use anyhow::Result;
 use cloudpoint_lib::db::Persist;
@@ -21,22 +21,16 @@ impl Persist for StateDb {
 }
 
 impl StateDb {
-    pub fn new(title_db: &TitleDb, twl_db: &TwlDb, ui_tx: &Sender<UiMsg>) -> Result<Self> {
+    pub fn new(title_db: &TitleDb, ui_tx: &Sender<UiMsg>) -> Result<Self> {
         log::debug!("building new state db");
 
         let mut state_db = Self(HashMap::new());
-        state_db.refresh(true, title_db, twl_db, ui_tx);
+        state_db.refresh(true, title_db, ui_tx);
 
         Ok(state_db)
     }
 
-    pub fn refresh(
-        &mut self,
-        auto_enabled: bool,
-        title_db: &TitleDb,
-        _twl_db: &TwlDb,
-        ui_tx: &Sender<UiMsg>,
-    ) {
+    pub fn refresh(&mut self, auto_enabled: bool, title_db: &TitleDb, ui_tx: &Sender<UiMsg>) {
         log::debug!("refreshing state db records");
 
         let mut refresh_progress = RefreshProgress::new(ui_tx.clone());

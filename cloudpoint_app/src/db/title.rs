@@ -2,7 +2,7 @@ use crate::{
     app::{RefreshProgress, UiMsg},
     config::AppPath,
     ctr_fs::smdh,
-    title::{
+    title::ctr::{
         SD_CTR_TITLES, SD_CTR_TITLES_SET, infer_extdata_sync_item_for_title,
         lookup_extdata_sync_item_for_title, lookup_gba_sync_item_for_title,
         lookup_savedata_sync_item_for_title,
@@ -17,16 +17,12 @@ use cloudpoint_lib::{
 };
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
-use std::{
-    collections::{BTreeSet, HashMap},
-    path::PathBuf,
-    sync::mpsc::Sender,
-};
+use std::{collections::HashMap, path::PathBuf, sync::mpsc::Sender};
 
 mod migrate;
 
 #[derive(Serialize, Deserialize, Default)]
-pub struct TitleDb(HashMap<u64, TitleDetails>, BTreeSet<u64>);
+pub struct TitleDb(HashMap<u64, TitleDetails>);
 
 impl Persist for TitleDb {
     fn path() -> PathBuf {
@@ -70,7 +66,6 @@ impl TitleDb {
         }
 
         self.0.retain(|k, _| SD_CTR_TITLES_SET.contains(k));
-        self.1 = SD_CTR_TITLES_SET.clone();
     }
 
     fn handle_title(&mut self, title_id: u64) -> Result<()> {
@@ -117,10 +112,6 @@ impl TitleDb {
         }
 
         Ok(())
-    }
-
-    pub fn is_stale(&self) -> bool {
-        self.1 != *SD_CTR_TITLES_SET
     }
 
     pub fn titles(&self) -> impl Iterator<Item = &TitleDetails> {

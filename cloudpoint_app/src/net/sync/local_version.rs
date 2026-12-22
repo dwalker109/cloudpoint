@@ -1,6 +1,6 @@
 use crate::{
     ctr_fs::{CtrArchive, CtrLeaf},
-    title::meta,
+    title::ctr::meta,
 };
 use anyhow::Result;
 use chunktree::{

@@ -7,6 +7,24 @@ use serde::Deserialize;
 use std::{collections::HashMap, path::PathBuf};
 
 impl Migrate for InstallHistoryDb {
+    const VERSION_ID: u16 = 3;
+
+    type Previous = InstallHistoryDbV2;
+
+    fn migrate(prev: Self::Previous) -> anyhow::Result<Self> {
+        let InstallHistoryDbV2(items) = prev;
+
+        Ok(Self {
+            ctr_title_tmd_mtimes: items,
+            ..Default::default()
+        })
+    }
+}
+
+#[derive(Deserialize)]
+pub struct InstallHistoryDbV2(HashMap<(u64, SyncItem), Option<u64>>);
+
+impl Migrate for InstallHistoryDbV2 {
     const VERSION_ID: u16 = 2;
 
     type Previous = InstallHistoryDbV1;
