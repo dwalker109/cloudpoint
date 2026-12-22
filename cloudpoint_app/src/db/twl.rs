@@ -1,7 +1,7 @@
 use crate::{
     app::{RefreshProgress, UiMsg},
     config::AppPath,
-    title::{TitleFamily, twl::SD_TWL},
+    title::{TitleFamily, twl::SD_TWL_FILES},
 };
 use anyhow::Result;
 use cloudpoint_lib::db::Persist;
@@ -39,9 +39,9 @@ impl TwlDb {
         log::debug!("refreshing twl db records");
 
         let mut refresh_progress = RefreshProgress::new(ui_tx.clone());
-        let total = SD_TWL.len();
+        let total = SD_TWL_FILES.len();
 
-        for (i, (stem, (bin, saves))) in SD_TWL.iter().enumerate() {
+        for (i, (stem, (bin, saves))) in SD_TWL_FILES.iter().enumerate() {
             match self.handle_twl(stem, bin, saves) {
                 Ok(_) => log::info!("processed {stem}"),
                 Err(e) => match self.0.remove(stem) {
@@ -60,7 +60,7 @@ impl TwlDb {
                 .send();
         }
 
-        self.0.retain(|k, _| SD_TWL.contains_key(k));
+        self.0.retain(|k, _| SD_TWL_FILES.contains_key(k));
     }
 
     fn handle_twl(&mut self, stem: &str, bin: &PathBuf, saves: &[PathBuf]) -> Result<()> {

@@ -3,7 +3,7 @@ use crate::{
     config::RUNNING_AS_3DSX,
     db, link,
     net::{self, self_update, sync},
-    title::twl::init_twl_svc,
+    title::twl::TwlService,
 };
 use anyhow::{Result, bail};
 use cloudpoint_lib::{db::Persist, utils::basic_singularise};
@@ -52,7 +52,7 @@ pub fn worker_thread(
             Ok(TaskMsg::Refresh) => {
                 modal_tx.send(OpenModalMsg::Refresh).ok();
                 twl_db.refresh(&ui_tx);
-                init_twl_svc(&twl_db);
+                TwlService::init(&twl_db);
                 title_db.refresh(&ui_tx);
                 state_db.refresh(true, &title_db, &ui_tx);
                 ui_tx.send(UiMsg::RefreshDone).ok();

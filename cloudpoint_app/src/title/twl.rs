@@ -3,13 +3,13 @@ use std::{
     collections::{BTreeSet, HashMap},
     fs::read_dir,
     path::{Path, PathBuf},
-    sync::{LazyLock, RwLock},
+    sync::{Arc, LazyLock, RwLock},
 };
 
 const SAV_PATH: &str = "sdmc:/roms/nds/saves";
 const BIN_PATH: &str = "sdmc:/roms/nds";
 
-pub static SD_TWL: LazyLock<HashMap<String, (PathBuf, Vec<PathBuf>)>> = LazyLock::new(|| {
+pub static SD_TWL_FILES: LazyLock<HashMap<String, (PathBuf, Vec<PathBuf>)>> = LazyLock::new(|| {
     log::info!("building cached list of twl titles on SD");
 
     let locate = || {
@@ -38,8 +38,6 @@ pub static SD_TWL: LazyLock<HashMap<String, (PathBuf, Vec<PathBuf>)>> = LazyLock
     locate().unwrap_or_default()
 });
 
-pub static SD_TWL_SET: LazyLock<BTreeSet<&String>> = LazyLock::new(|| SD_TWL.keys().collect());
-
 fn dir_ext_search(dir: &Path, exts: &[&str]) -> Option<impl Iterator<Item = PathBuf>> {
     Some(
         read_dir(dir)
@@ -54,10 +52,20 @@ fn dir_ext_search(dir: &Path, exts: &[&str]) -> Option<impl Iterator<Item = Path
     )
 }
 
-static TWL_TITLE_SVC: LazyLock<RwLock<HashMap<u64, TwlTitle>>> =
-    LazyLock::new(|| RwLock::new(HashMap::new()));
+static TWL_SERVICE_DATA: LazyLock<RwLock<Arc<HashMap<u64, TwlTitle>>>> =
+    LazyLock::new(|| RwLock::new(Arc::new(HashMap::new())));
 
-pub fn init_twl_svc(twl_db: &TwlDb) {
-    *TWL_TITLE_SVC.write().expect("should lock TWL_TITLE_SVC") =
-        twl_db.values().map(|t| (t.title_id, t.clone())).collect()
+pub struct TwlService;
+
+impl TwlService {
+    const LOCK_MSG: &'static str = "should lock TWL_TITLE_SVC";
+
+    pub fn init(twl_db: &TwlDb) {
+        *TWL_SERVICE_DATA.write().expect(Self::LOCK_MSG) =
+            Arc::new(twl_db.values().map(|t| (t.title_id, t.clone())).collect());
+    }
+
+    pub fn titles() -> Arc<HashMap<u64, TwlTitle>> {
+        Arc::clone(&*TWL_SERVICE_DATA.read().expect(Self::LOCK_MSG))
+    }
 }

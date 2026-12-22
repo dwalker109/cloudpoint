@@ -1,6 +1,6 @@
 use crate::{
     app::{OpenModalMsg, UiMsg},
-    title::twl::init_twl_svc,
+    title::twl::TwlService,
 };
 use anyhow::Result;
 use cloudpoint_lib::db::Persist;
@@ -75,7 +75,7 @@ pub fn load(
         }
     };
 
-    init_twl_svc(&twl_db);
+    TwlService::init(&twl_db);
 
     let (title_db, title_db_load) = match TitleDb::open() {
         Ok(mut title_db) => {

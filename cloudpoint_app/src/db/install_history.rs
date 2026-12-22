@@ -1,8 +1,8 @@
 use crate::{
     config::AppPath,
     title::{
-        ctr::{SD_CTR_TITLES_SET, get_installed_at_for_title},
-        twl::SD_TWL_SET,
+        ctr::{SD_CTR_TITLES, get_installed_at_for_title},
+        twl::SD_TWL_FILES,
     },
 };
 use anyhow::Result;
@@ -54,22 +54,19 @@ impl InstallHistoryDb {
     }
 
     pub fn ctr_stale(&self) -> bool {
-        !self
-            .ctr_title_map
-            .iter()
-            .eq(SD_CTR_TITLES_SET.iter().copied())
+        !self.ctr_title_map.iter().eq(SD_CTR_TITLES.keys())
     }
 
     pub fn touch_ctr(&mut self) {
-        self.ctr_title_map = SD_CTR_TITLES_SET.iter().copied().copied().collect();
+        self.ctr_title_map = SD_CTR_TITLES.keys().copied().collect();
     }
 
     pub fn twl_stale(&self) -> bool {
-        !self.twl_bin_map.iter().eq(SD_TWL_SET.iter().copied())
+        !self.twl_bin_map.iter().eq(SD_TWL_FILES.keys())
     }
 
     pub fn touch_twl(&mut self) {
-        self.twl_bin_map = SD_TWL_SET.iter().copied().cloned().collect();
+        self.twl_bin_map = SD_TWL_FILES.keys().cloned().collect();
     }
 }
 

@@ -2,10 +2,12 @@ use crate::{
     app::{RefreshProgress, UiMsg},
     config::AppPath,
     ctr_fs::smdh,
-    title::ctr::{
-        SD_CTR_TITLES, SD_CTR_TITLES_SET, infer_extdata_sync_item_for_title,
-        lookup_extdata_sync_item_for_title, lookup_gba_sync_item_for_title,
-        lookup_savedata_sync_item_for_title,
+    title::{
+        ctr::{
+            SD_CTR_TITLES, infer_extdata_sync_item_for_title, lookup_extdata_sync_item_for_title,
+            lookup_gba_sync_item_for_title, lookup_savedata_sync_item_for_title,
+        },
+        twl::TwlService,
     },
 };
 use anyhow::{Result, bail};
@@ -41,13 +43,18 @@ impl TitleDb {
     }
 
     pub fn refresh(&mut self, ui_tx: &Sender<UiMsg>) {
-        log::debug!("refreshing title db records");
+        self.refresh_ctr(ui_tx);
+        self.refresh_twl(ui_tx);
+    }
+
+    fn refresh_ctr(&mut self, ui_tx: &Sender<UiMsg>) {
+        log::debug!("refreshing ctr title db records");
 
         let mut refresh_progress = RefreshProgress::new(ui_tx.clone());
         let total = SD_CTR_TITLES.len();
 
         for (i, title_id) in SD_CTR_TITLES.keys().enumerate() {
-            match self.handle_title(*title_id) {
+            match self.handle_ctr_title(*title_id) {
                 Ok(_) => log::info!("processed {title_id:016X}"),
                 Err(e) => match self.0.remove(&title_id) {
                     Some(_) => {
@@ -60,15 +67,15 @@ impl TitleDb {
             }
 
             refresh_progress
-                .message("Refreshing titles")
+                .message("Refreshing CTR titles")
                 .progress((i + 1) * 100 / total)
                 .send();
         }
 
-        self.0.retain(|k, _| SD_CTR_TITLES_SET.contains(k));
+        self.0.retain(|k, _| SD_CTR_TITLES.contains_key(k));
     }
 
-    fn handle_title(&mut self, title_id: u64) -> Result<()> {
+    fn handle_ctr_title(&mut self, title_id: u64) -> Result<()> {
         log::debug!("processing {title_id:016X}");
 
         let (title_id, product_code) = match SD_CTR_TITLES.get(&title_id) {
@@ -109,6 +116,66 @@ impl TitleDb {
 
                 self.0.insert(title_id, title);
             }
+        }
+
+        Ok(())
+    }
+
+    fn refresh_twl(&mut self, ui_tx: &Sender<UiMsg>) {
+        log::debug!("refreshing twl title db records");
+
+        let mut refresh_progress = RefreshProgress::new(ui_tx.clone());
+        let total = TwlService::titles().len();
+
+        for (i, title_id) in TwlService::titles().keys().enumerate() {
+            match self.handle_twl_title(*title_id) {
+                Ok(_) => log::info!("processed {title_id:016X}"),
+                Err(e) => match self.0.remove(&title_id) {
+                    Some(_) => {
+                        log::warn!("could not process {title_id:016X}, was removed: {e}")
+                    }
+                    None => {
+                        log::warn!("could not process {title_id:016X}, was not added: {e}")
+                    }
+                },
+            }
+
+            refresh_progress
+                .message("Refreshing TWL titles")
+                .progress((i + 1) * 100 / total)
+                .send();
+        }
+
+        self.0.retain(|k, _| TwlService::titles().contains_key(k));
+    }
+
+    fn handle_twl_title(&mut self, title_id: u64) -> Result<()> {
+        log::debug!("processing {title_id:016X}");
+
+        let titles_list = TwlService::titles();
+
+        let (title_id, title) = match titles_list.get(&title_id) {
+            Some(title) => (title.title_id, title),
+            None => bail!("cannot find title {title_id:016X}"),
+        };
+
+        if title.saves.is_empty() {
+            bail!("no savedata for title {title_id:016X}")
+            //TODO! Check they exist? Unsure.
+        };
+
+        if !self.0.contains_key(&title_id) {
+            log::debug!("adding header extracted TWL data for {title_id:016X}");
+
+            let title = TitleDetails {
+                title_id,
+                product_code: title.product_code.clone(),
+                title_short: title.title_short.clone(),
+                title_publisher: "N/A".to_string(),
+                sync_items: vec![SyncItem::Nds(title_id)],
+            };
+
+            self.0.insert(title_id, title);
         }
 
         Ok(())

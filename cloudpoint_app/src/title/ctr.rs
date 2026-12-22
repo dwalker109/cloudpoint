@@ -10,7 +10,7 @@ use ffi::*;
 use itertools::Itertools;
 use serde::Deserialize;
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, HashMap},
     fs::{read_dir, read_to_string},
     path::PathBuf,
     sync::{LazyLock, Mutex},
@@ -63,9 +63,6 @@ pub static SD_CTR_TITLES: LazyLock<HashMap<u64, CtrAmTitle>> = LazyLock::new(|| 
 
     applications
 });
-
-pub static SD_CTR_TITLES_SET: LazyLock<BTreeSet<&u64>> =
-    LazyLock::new(|| SD_CTR_TITLES.keys().collect());
 
 static SDMC_CTR_ROOT: LazyLock<Option<PathBuf>> =
     LazyLock::new(|| ffi::fsuser_get_sdmc_ctr_root_path().ok());
