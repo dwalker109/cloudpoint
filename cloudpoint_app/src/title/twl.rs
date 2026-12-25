@@ -1,6 +1,6 @@
 use crate::db::{TwlDb, TwlTitle};
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::HashMap,
     fs::read_dir,
     path::{Path, PathBuf},
     sync::{Arc, LazyLock, RwLock},
@@ -9,7 +9,7 @@ use std::{
 const SAV_PATH: &str = "sdmc:/roms/nds/saves";
 const BIN_PATH: &str = "sdmc:/roms/nds";
 
-pub static SD_TWL_FILES: LazyLock<HashMap<String, (PathBuf, Vec<PathBuf>)>> = LazyLock::new(|| {
+pub static SD_TWL_FILES: LazyLock<HashMap<PathBuf, Vec<PathBuf>>> = LazyLock::new(|| {
     log::info!("building cached list of twl titles on SD");
 
     let locate = || {
@@ -25,8 +25,8 @@ pub static SD_TWL_FILES: LazyLock<HashMap<String, (PathBuf, Vec<PathBuf>)>> = La
         for p in dir_ext_search(Path::new(BIN_PATH), &["nds", "dsi"])? {
             let stem = p.file_stem()?.to_str()?;
 
-            if let Some((k, v)) = saves.remove_entry(stem) {
-                twl.insert(k, (p, v));
+            if let Some(v) = saves.remove(stem) {
+                twl.insert(p, v);
             }
         }
 
@@ -65,7 +65,31 @@ impl TwlService {
             Arc::new(twl_db.values().map(|t| (t.title_id, t.clone())).collect());
     }
 
-    pub fn titles() -> Arc<HashMap<u64, TwlTitle>> {
-        Arc::clone(&*TWL_SERVICE_DATA.read().expect(Self::LOCK_MSG))
+    pub fn qty_titles() -> usize {
+        TWL_SERVICE_DATA.read().expect(Self::LOCK_MSG).len()
+    }
+
+    pub fn title_ids() -> Vec<u64> {
+        TWL_SERVICE_DATA
+            .read()
+            .expect(Self::LOCK_MSG)
+            .keys()
+            .copied()
+            .collect()
+    }
+
+    pub fn has_title(title_id: u64) -> bool {
+        TWL_SERVICE_DATA
+            .read()
+            .expect(Self::LOCK_MSG)
+            .contains_key(&title_id)
+    }
+
+    pub fn title_info(title_id: u64) -> Option<(String, String)> {
+        TWL_SERVICE_DATA
+            .read()
+            .expect(Self::LOCK_MSG)
+            .get(&title_id)
+            .and_then(|t| Some((t.product_code.clone(), t.title_short.clone())))
     }
 }

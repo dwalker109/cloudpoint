@@ -15,7 +15,7 @@ use std::{
 };
 
 #[derive(Serialize, Deserialize, Default)]
-pub struct TwlDb(HashMap<String, TwlTitle>);
+pub struct TwlDb(HashMap<PathBuf, TwlTitle>);
 
 mod migrate;
 
@@ -41,15 +41,15 @@ impl TwlDb {
         let mut refresh_progress = RefreshProgress::new(ui_tx.clone());
         let total = SD_TWL_FILES.len();
 
-        for (i, (stem, (bin, saves))) in SD_TWL_FILES.iter().enumerate() {
-            match self.handle_twl(stem, bin, saves) {
-                Ok(_) => log::info!("processed {stem}"),
-                Err(e) => match self.0.remove(stem) {
+        for (i, (bin, saves)) in SD_TWL_FILES.iter().enumerate() {
+            match self.handle_twl(bin, saves) {
+                Ok(_) => log::info!("processed {}", bin.display()),
+                Err(e) => match self.0.remove(bin) {
                     Some(_) => {
-                        log::warn!("could not process {stem}, was removed: {e}")
+                        log::warn!("could not process {}, was removed: {e}", bin.display())
                     }
                     None => {
-                        log::warn!("could not process {stem}, was not added: {e}")
+                        log::warn!("could not process {}, was not added: {e}", bin.display())
                     }
                 },
             }
@@ -63,8 +63,8 @@ impl TwlDb {
         self.0.retain(|k, _| SD_TWL_FILES.contains_key(k));
     }
 
-    fn handle_twl(&mut self, stem: &str, bin: &PathBuf, saves: &[PathBuf]) -> Result<()> {
-        log::debug!("processing {stem}");
+    fn handle_twl(&mut self, bin: &PathBuf, saves: &[PathBuf]) -> Result<()> {
+        log::debug!("processing {}", bin.display());
 
         let mut bin_reader = BufReader::with_capacity(16, File::open(bin)?);
         let mut title_short: [u8; 12] = [0; 12];
@@ -72,7 +72,7 @@ impl TwlDb {
         bin_reader.read_exact(&mut title_short)?;
         bin_reader.read_exact(&mut product_code)?;
 
-        match self.0.get_mut(stem) {
+        match self.0.get_mut(bin) {
             Some(title) => {
                 title.saves = saves.to_vec();
             }
@@ -85,7 +85,7 @@ impl TwlDb {
                     saves: saves.to_vec(),
                 };
 
-                self.0.insert(stem.to_owned(), title);
+                self.0.insert(bin.to_owned(), title);
             }
         }
 

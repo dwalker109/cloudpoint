@@ -18,8 +18,8 @@ mod migrate;
 #[derive(Serialize, Deserialize, Default)]
 pub struct InstallHistoryDb {
     ctr_title_tmd_mtimes: HashMap<(u64, SyncItem), Option<u64>>,
-    ctr_title_map: BTreeSet<u64>,
-    twl_bin_map: BTreeSet<String>,
+    ctr_title_set: BTreeSet<u64>,
+    twl_bin_set: BTreeSet<PathBuf>,
 }
 
 impl Persist for InstallHistoryDb {
@@ -54,19 +54,25 @@ impl InstallHistoryDb {
     }
 
     pub fn ctr_stale(&self) -> bool {
-        !self.ctr_title_map.iter().eq(SD_CTR_TITLES.keys())
+        !self
+            .ctr_title_set
+            .iter()
+            .eq(SD_CTR_TITLES.keys().collect::<BTreeSet<_>>())
     }
 
     pub fn touch_ctr(&mut self) {
-        self.ctr_title_map = SD_CTR_TITLES.keys().copied().collect();
+        self.ctr_title_set = SD_CTR_TITLES.keys().copied().collect();
     }
 
     pub fn twl_stale(&self) -> bool {
-        !self.twl_bin_map.iter().eq(SD_TWL_FILES.keys())
+        !self
+            .twl_bin_set
+            .iter()
+            .eq(SD_TWL_FILES.keys().collect::<BTreeSet<_>>())
     }
 
     pub fn touch_twl(&mut self) {
-        self.twl_bin_map = SD_TWL_FILES.keys().cloned().collect();
+        self.twl_bin_set = SD_TWL_FILES.keys().cloned().collect();
     }
 }
 
