@@ -7,13 +7,19 @@ use ctru_sys::{
 use ffi::{
     ctr_close_archive, ctr_close_directory, ctr_close_file, ctr_commit_archive,
     ctr_create_directory, ctr_create_file, ctr_delete_file, ctr_get_file_size, ctr_open_archive,
-    ctr_open_directory, ctr_open_file, ctr_read_directory, ctr_read_ext_smdh, ctr_read_file,
-    ctr_read_title_smdh, ctr_reset_secure_save_meta, ctr_set_file_size, ctr_write_file,
+    ctr_open_directory, ctr_open_file, ctr_read_directory, ctr_read_file, ctr_read_title_smdh,
+    ctr_reset_secure_save_meta, ctr_set_file_size, ctr_write_file,
 };
 use std::ffi::{CString, c_void};
 use std::io::{self, Error as IoError, Read, Seek, SeekFrom};
 
 mod ffi;
+
+pub fn smdh(title_id: u64) -> Result<CtrSmdh, IoError> {
+    log::debug!("fetching smdh for {title_id:016X}");
+
+    Ok(ctr_read_title_smdh(title_id)?.into())
+}
 
 struct FsUserArchivePath {
     _sync_item: SyncItem,
@@ -62,16 +68,6 @@ pub struct FsUserArchive {
 }
 
 impl FsUserArchive {
-    pub fn smdh(sync_item: SyncItem) -> Result<CtrSmdh, IoError> {
-        log::debug!("fetching smdh for {}", sync_item);
-
-        match sync_item {
-            SyncItem::Savedata(title_id) => Ok(ctr_read_title_smdh(title_id)?.into()),
-            SyncItem::Extdata(extdata_id) => Ok(ctr_read_ext_smdh(extdata_id)?.into()),
-            _ => unreachable!("only ctr items are reached via fs_user driver"),
-        }
-    }
-
     pub fn open(sync_item: SyncItem) -> Result<Self, IoError> {
         log::debug!("opening archive for {}", sync_item);
 

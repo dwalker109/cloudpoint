@@ -9,17 +9,8 @@ use std::{
 mod fs_pxi;
 mod fs_user;
 
-pub fn smdh(sync_item: SyncItem) -> Result<CtrSmdh, IoError> {
-    match sync_item {
-        SyncItem::Savedata(_) | SyncItem::Extdata(_) => {
-            fs_user::driver::FsUserArchive::smdh(sync_item)
-        }
-        SyncItem::Gba(title_id) => {
-            log::debug!("smdh for gba item satisfied by synthetic savedata item");
-            fs_user::driver::FsUserArchive::smdh(SyncItem::Savedata(title_id))
-        }
-        _ => todo!(),
-    }
+pub fn ctr_title_smdh(title_id: u64) -> Result<CtrSmdh, IoError> {
+    fs_user::driver::smdh(title_id)
 }
 
 pub enum CtrArchive {

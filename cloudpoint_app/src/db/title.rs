@@ -1,7 +1,7 @@
 use crate::{
     app::{RefreshProgress, UiMsg},
     config::AppPath,
-    ctr_fs::smdh,
+    ctr_fs::ctr_title_smdh,
     title::{
         ctr::{
             SD_CTR_TITLES, infer_extdata_sync_item_for_title, lookup_extdata_sync_item_for_title,
@@ -101,10 +101,7 @@ impl TitleDb {
         match self.0.get_mut(&title_id) {
             Some(title) => title.sync_items = sync_items,
             None => {
-                log::debug!("looking up CTR smdh for {title_id:016X} via faked SyncItem");
-
-                let fake_sync_item = SyncItem::Savedata(title_id);
-                let smdh = smdh(fake_sync_item)?;
+                let smdh = ctr_title_smdh(title_id)?;
 
                 let title = TitleDetails {
                     title_id,

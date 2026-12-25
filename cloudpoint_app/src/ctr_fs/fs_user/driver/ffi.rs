@@ -1,13 +1,12 @@
 use anyhow::anyhow;
 use ctru::services::fs::{ArchiveID, MediaType};
 use ctru_sys::{
-    ARCHIVE_ACTION_COMMIT_SAVE_DATA, FS_Archive, FS_DirectoryEntry, FS_ExtSaveDataInfo,
-    FS_OPEN_READ, FS_Path, FSDIR_Close, FSDIR_Read, FSFILE_Close, FSFILE_GetSize, FSFILE_Read,
-    FSFILE_SetSize, FSFILE_Write, FSUSER_CloseArchive, FSUSER_ControlArchive,
-    FSUSER_ControlSecureSave, FSUSER_CreateDirectory, FSUSER_CreateFile, FSUSER_DeleteFile,
-    FSUSER_OpenArchive, FSUSER_OpenDirectory, FSUSER_OpenFile, FSUSER_OpenFileDirectly,
-    FSUSER_ReadExtSaveDataIcon, Handle, MEDIATYPE_SD, PATH_BINARY, R_FAILED, R_SUCCEEDED,
-    SECURESAVE_ACTION_DELETE, SECUREVALUE_SLOT_SD,
+    ARCHIVE_ACTION_COMMIT_SAVE_DATA, FS_Archive, FS_DirectoryEntry, FS_OPEN_READ, FS_Path,
+    FSDIR_Close, FSDIR_Read, FSFILE_Close, FSFILE_GetSize, FSFILE_Read, FSFILE_SetSize,
+    FSFILE_Write, FSUSER_CloseArchive, FSUSER_ControlArchive, FSUSER_ControlSecureSave,
+    FSUSER_CreateDirectory, FSUSER_CreateFile, FSUSER_DeleteFile, FSUSER_OpenArchive,
+    FSUSER_OpenDirectory, FSUSER_OpenFile, FSUSER_OpenFileDirectly, Handle, PATH_BINARY, R_FAILED,
+    R_SUCCEEDED, SECURESAVE_ACTION_DELETE, SECUREVALUE_SLOT_SD,
 };
 use std::io::{Error as IoError, ErrorKind as IoErrorKind};
 
@@ -68,33 +67,6 @@ pub(super) fn ctr_read_title_smdh(title_id: u64) -> Result<Vec<u8>, IoError> {
     ctr_close_file(file_handle)?;
 
     Ok(buf)
-}
-
-pub(super) fn ctr_read_ext_smdh(save_id: u64) -> Result<Vec<u8>, IoError> {
-    let mut bytes_read = 0;
-
-    let mut info: FS_ExtSaveDataInfo = unsafe { std::mem::zeroed() };
-    info.set_mediaType(MEDIATYPE_SD as u8);
-    info.saveId = save_id;
-
-    let mut smdh = [0u8; 0x36c0];
-
-    let res = unsafe {
-        FSUSER_ReadExtSaveDataIcon(&mut bytes_read, info, 0x36c0, &mut smdh as *mut u8 as _)
-    };
-
-    if R_FAILED(res) {
-        return Err(IoError::new(
-            IoErrorKind::Other,
-            anyhow!(
-                "could not read extdata smdh for id {:016X} [{:#010X}]",
-                save_id,
-                res
-            ),
-        ));
-    }
-
-    Ok(smdh.to_vec())
 }
 
 pub(super) fn ctr_open_archive(
